@@ -21,3 +21,10 @@ dist
 .git
 .github
 reports
+
+# Scheduler Hub secrets (never bake into image)
+**/.env
+**/.env.*
+deploy/env/.env*
+deploy/env/*.env
+!deploy/env/*.env.example

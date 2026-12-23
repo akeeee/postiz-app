@@ -8,7 +8,7 @@ The local Phase 1 stack for Scheduler Hub (Mac + ngrok). Upstream files are unto
 
 - A clone of the fork `akeeee/postiz-app` (plain `git clone`; no submodules needed).
 - Docker Desktop with at least 6 GB RAM allocated (recommended; the image build lets Node use up to 4 GB).
-- Docker Compose v2.24+.
+- Docker Compose v2.24.4+ (needed for `ports: !override`).
 - ngrok CLI installed and logged in (`ngrok config add-authtoken <token>`; never commit the token).
 - The account's static dev domain (ngrok dashboard → Domains, e.g. `<name>.ngrok-free.app`).
 
@@ -21,6 +21,10 @@ openssl rand -base64 32   # ENCRYPTION_KEY
 ```
 
 Put the static domain into `MAIN_URL`, `FRONTEND_URL`, `NEXT_PUBLIC_BACKEND_URL` (`/api` suffix). Leave `NOT_SECURED` commented out.
+
+Fill in `JWT_SECRET` and `ENCRYPTION_KEY`; they are empty on purpose, so compose fails fast until they are set.
+
+Upstream hard-codes some keys under `environment:` in `docker-compose.yaml`; any key not re-declared in `deploy/docker-compose.local.yml` (e.g. LinkedIn, Reddit, Stripe, OpenAI) must be added to that override before its `.env.local` value takes effect.
 
 ## 4. Build and start
 
@@ -40,7 +44,7 @@ The first build takes a while. On Apple Silicon it builds native arm64; no platf
 
 ## 5. First login
 
-Open `https://<static-domain>`, click "Visit Site" on the ngrok warning, and create the owner account. Then set `DISABLE_REGISTRATION=true` in `deploy/env/.env.local` and run the start command again.
+Open `https://<static-domain>`, click "Visit Site" on the ngrok warning, and create the owner account. `DISABLE_REGISTRATION` stays `true`; the first owner signup is still allowed while no organization exists.
 
 ## 6. Smoke test
 

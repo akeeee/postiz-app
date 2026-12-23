@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 ENV_FILE=deploy/env/.env.local
-DC=(docker compose -f docker-compose.yaml -f deploy/docker-compose.local.yml --env-file deploy/env/.env.local)
+DC=(docker compose -f docker-compose.yaml -f deploy/docker-compose.local.yml --env-file "$ENV_FILE")
 EXPECTED_IMAGE=scheduler-hub-postiz:v2.30.1-local
 
 PASSED=0
@@ -64,16 +64,21 @@ else
   fail "redis: no PONG"
 fi
 
-# 6. Temporal namespace + search attributes
-if ns_out=$(docker exec temporal-admin-tools temporal operator namespace describe default 2>&1); then
-  pass "temporal: namespace default"
+# 6. Temporal search attributes (organizationId + postId)
+if sa_out=$(docker exec temporal-admin-tools temporal operator search-attribute list 2>&1); then
+  missing=""
   for attr in organizationId postId; do
-    if ! grep -q "$attr" <<<"$ns_out"; then
-      warn "temporal: search attribute $attr not listed (normal right after first start)"
+    if ! grep -q "$attr" <<<"$sa_out"; then
+      missing="$missing $attr"
     fi
   done
+  if [ -z "$missing" ]; then
+    pass "temporal: search attributes organizationId, postId listed"
+  else
+    warn "temporal: search attribute(s)$missing not listed (normal right after first start)"
+  fi
 else
-  fail "temporal: namespace describe default failed"
+  fail "temporal: search-attribute list failed"
 fi
 
 # 7. Orchestrator health (node, because the image has no curl)

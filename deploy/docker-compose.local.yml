@@ -9,7 +9,7 @@ services:
       dockerfile: Dockerfile.dev
       args:
         NEXT_PUBLIC_VERSION: v2.30.1
-    # Keys upstream does NOT set under environment: (encryption, Instagram Standalone, NOT_SECURED if set).
+    # Keys upstream does NOT set under environment: (e.g. ENCRYPTION_PROVIDER, Instagram Standalone, NOT_SECURED if set).
     env_file:
       - ./deploy/env/.env.local
     # Upstream hard-codes these under environment:, which overrides env_file.
@@ -20,6 +20,7 @@ services:
       NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:?set NEXT_PUBLIC_BACKEND_URL in deploy/env/.env.local}
       BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/env/.env.local}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in deploy/env/.env.local}
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/env/.env.local}
       REDIS_URL: ${REDIS_URL:?set REDIS_URL in deploy/env/.env.local}
       TEMPORAL_ADDRESS: ${TEMPORAL_ADDRESS:-temporal:7233}
@@ -63,7 +64,7 @@ services:
   temporal-elasticsearch:
     restart: unless-stopped
     volumes:
-      - temporal-es-data:/var/lib/elasticsearch/data
+      - temporal-es-data:/usr/share/elasticsearch/data
 
 volumes:
   temporal-postgres-data:
