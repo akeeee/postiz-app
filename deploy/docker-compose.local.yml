@@ -1,0 +1,70 @@
+# Scheduler Hub - Phase 1 local override for upstream docker-compose.yaml.
+# docker compose -f docker-compose.yaml -f deploy/docker-compose.local.yml --env-file deploy/env/.env.local up -d
+services:
+  postiz:
+    # Built locally from the fork: baseline v2.30.1 + the 1-line cookie patch (file 0).
+    image: scheduler-hub-postiz:v2.30.1-local
+    build:
+      context: .                  # repo root (relative to the project dir, verified)
+      dockerfile: Dockerfile.dev
+      args:
+        NEXT_PUBLIC_VERSION: v2.30.1
+    # Keys upstream does NOT set under environment: (encryption, Instagram Standalone, NOT_SECURED if set).
+    env_file:
+      - ./deploy/env/.env.local
+    # Upstream hard-codes these under environment:, which overrides env_file.
+    # Re-declare them so values come from --env-file deploy/env/.env.local.
+    environment:
+      MAIN_URL: ${MAIN_URL:?set MAIN_URL in deploy/env/.env.local}
+      FRONTEND_URL: ${FRONTEND_URL:?set FRONTEND_URL in deploy/env/.env.local}
+      NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:?set NEXT_PUBLIC_BACKEND_URL in deploy/env/.env.local}
+      BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/env/.env.local}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/env/.env.local}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL in deploy/env/.env.local}
+      TEMPORAL_ADDRESS: ${TEMPORAL_ADDRESS:-temporal:7233}
+      IS_GENERAL: ${IS_GENERAL:-true}
+      DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-false}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      UPLOAD_DIRECTORY: ${UPLOAD_DIRECTORY:-/uploads}
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: ${NEXT_PUBLIC_UPLOAD_DIRECTORY:-/uploads}
+      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
+      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      THREADS_APP_ID: ${THREADS_APP_ID:-}
+      THREADS_APP_SECRET: ${THREADS_APP_SECRET:-}
+      X_API_KEY: ${X_API_KEY:-}
+      X_API_SECRET: ${X_API_SECRET:-}
+      X_OAUTH_VERSION: ${X_OAUTH_VERSION:-}
+      X_CLIENT_ID: ${X_CLIENT_ID:-}
+      X_CLIENT_SECRET: ${X_CLIENT_SECRET:-}
+      X_URL: ${X_URL:-}
+      TIKTOK_CLIENT_ID: ${TIKTOK_CLIENT_ID:-}
+      TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
+      TIKTOK_BUSINESS_CLIENT_ID: ${TIKTOK_BUSINESS_CLIENT_ID:-}
+      TIKTOK_BUSINESS_CLIENT_SECRET: ${TIKTOK_BUSINESS_CLIENT_SECRET:-}
+    ports: !override
+      - "127.0.0.1:4007:5000"
+
+  spotlight:
+    profiles: ["debug"]
+
+  temporal:
+    restart: unless-stopped
+  temporal-ui:
+    restart: unless-stopped
+  temporal-admin-tools:
+    restart: unless-stopped
+  temporal-postgresql:
+    restart: unless-stopped
+    volumes:
+      - temporal-postgres-data:/var/lib/postgresql/data
+  temporal-elasticsearch:
+    restart: unless-stopped
+    volumes:
+      - temporal-es-data:/var/lib/elasticsearch/data
+
+volumes:
+  temporal-postgres-data:
+  temporal-es-data:

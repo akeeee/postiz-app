@@ -66,3 +66,10 @@ apps/frontend/public/g.js
 apps/frontend/public/f.js
 apps/frontend/public/x.js
 apps/frontend/public/l.js
+
+# Scheduler Hub local/VPS secrets
+deploy/env/.env.local
+deploy/env/.env.vps
+deploy/env/.env.*
+deploy/env/*.env
+!deploy/env/*.env.example
