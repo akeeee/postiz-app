@@ -1,0 +1,91 @@
+# Scheduler Hub - trimmed server override for upstream docker-compose.yaml (fresh server).
+# Separate compose project from the local stack: own containers (shs-*), network and volumes.
+# No Elasticsearch (Temporal uses Postgres visibility), no Temporal UI, admin-tools or Spotlight.
+# docker compose -p scheduler-hub-server -f docker-compose.yaml -f deploy/docker-compose.server.yml --env-file deploy/env/.env.server up -d
+name: scheduler-hub-server
+
+services:
+  postiz:
+    container_name: shs-postiz
+    image: scheduler-hub-postiz:v2.30.1-local
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      args:
+        NEXT_PUBLIC_VERSION: v2.30.1
+    env_file:
+      - ./deploy/env/.env.server
+    # Upstream hard-codes these under environment:, which overrides env_file.
+    environment:
+      MAIN_URL: ${MAIN_URL:?set MAIN_URL in deploy/env/.env.server}
+      FRONTEND_URL: ${FRONTEND_URL:?set FRONTEND_URL in deploy/env/.env.server}
+      NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:?set NEXT_PUBLIC_BACKEND_URL in deploy/env/.env.server}
+      BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/env/.env.server}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in deploy/env/.env.server}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/env/.env.server}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL in deploy/env/.env.server}
+      TEMPORAL_ADDRESS: ${TEMPORAL_ADDRESS:-temporal:7233}
+      IS_GENERAL: ${IS_GENERAL:-true}
+      DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-false}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      UPLOAD_DIRECTORY: ${UPLOAD_DIRECTORY:-/uploads}
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: ${NEXT_PUBLIC_UPLOAD_DIRECTORY:-/uploads}
+      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
+      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      THREADS_APP_ID: ${THREADS_APP_ID:-}
+      THREADS_APP_SECRET: ${THREADS_APP_SECRET:-}
+      X_API_KEY: ${X_API_KEY:-}
+      X_API_SECRET: ${X_API_SECRET:-}
+      X_OAUTH_VERSION: ${X_OAUTH_VERSION:-}
+      X_CLIENT_ID: ${X_CLIENT_ID:-}
+      X_CLIENT_SECRET: ${X_CLIENT_SECRET:-}
+      X_URL: ${X_URL:-}
+      TIKTOK_CLIENT_ID: ${TIKTOK_CLIENT_ID:-}
+      TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
+      TIKTOK_BUSINESS_CLIENT_ID: ${TIKTOK_BUSINESS_CLIENT_ID:-}
+      TIKTOK_BUSINESS_CLIENT_SECRET: ${TIKTOK_BUSINESS_CLIENT_SECRET:-}
+      HIDDEN_PROVIDERS: ${HIDDEN_PROVIDERS:-}
+    ports: !override
+      - "127.0.0.1:${SERVER_HTTP_PORT:-4107}:5000"
+
+  postiz-postgres:
+    container_name: shs-postgres
+  postiz-redis:
+    container_name: shs-redis
+
+  temporal:
+    container_name: shs-temporal
+    restart: unless-stopped
+    depends_on: !override
+      - temporal-postgresql
+    environment:
+      - ENABLE_ES=false
+      # Skip auto-setup's default Text attributes (CustomStringField, CustomTextField); SQL has only 3 Text slots and Postiz needs organizationId and postId.
+      - SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES=true
+    ports: !override []
+  temporal-postgresql:
+    container_name: shs-temporal-postgresql
+    restart: unless-stopped
+    volumes:
+      - temporal-postgres-data:/var/lib/postgresql/data
+
+  # Dropped: a profile that is never enabled.
+  spotlight:
+    profiles: ["disabled"]
+  temporal-ui:
+    profiles: ["disabled"]
+  temporal-admin-tools:
+    profiles: ["disabled"]
+  temporal-elasticsearch:
+    profiles: ["disabled"]
+
+volumes:
+  temporal-postgres-data:
+
+networks:
+  temporal-network:
+    driver: bridge
+    name: scheduler-hub-server-temporal
