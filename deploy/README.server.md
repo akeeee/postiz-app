@@ -15,7 +15,7 @@ compose project (`scheduler-hub-server`, containers `shs-*`, network
 
 ## Prerequisites
 
-- Docker Engine with the Compose v2 plugin (the override uses `!override`).
+- Docker Engine with Docker Compose v2.24.4+ (needed for `!override`).
 - A domain, e.g. `hub.<domain>`, proxied to `127.0.0.1:4107`.
 - Disk: the image is built on the server and the build needs several GB free.
 
@@ -61,7 +61,23 @@ instagram-standalone, youtube, tiktok, tiktok-business, threads.
 
 ## Migration note
 
-This setup is for a fresh server. Pending schedules live as Temporal workflows in the Temporal
-Postgres persistence DB. Moving an existing install means copying the Temporal Postgres data
-(plus the app Postgres and the uploads volume). Visibility data from Elasticsearch is not
-carried over; Temporal offers dual visibility for migrating visibility stores.
+This setup is for a fresh server with empty volumes. Leave the existing local stack and its
+data untouched.
+
+Elasticsearch visibility data is not carried over. If you copy only the Temporal persistence DB
+and start with an empty Postgres visibility store, existing workflows still run but are missing
+from visibility queries. `deletePost` and `startWorkflow` in
+`libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts` find running workflows
+with `workflow.list` (`postId="..." AND ExecutionStatus="Running"`) to terminate them, and
+swallow errors. Deleting a migrated post or moving it to draft would leave its workflow
+running, and it could still publish.
+
+**Do not migrate by copying the Temporal persistence DB plus an empty visibility store.**
+
+Recommended: either let all pending schedules finish on the old install before switching, or
+cancel those pending posts on the old install (while it still works) and recreate them on the
+new server. Never run both installs with the same pending posts, or they may publish twice.
+
+Postiz's `missingPostWorkflow` / `searchForMissingThreeHoursPosts` is not a full migration: it
+only starts if `RUN_CRON` is set and only picks up queued posts whose publish date is already
+past (within the last 2 days).
