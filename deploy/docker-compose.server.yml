@@ -63,6 +63,8 @@ services:
       - temporal-postgresql
     environment:
       - ENABLE_ES=false
+      # Skip auto-setup's default Text attributes (CustomStringField, CustomTextField); SQL has only 3 Text slots and Postiz needs organizationId and postId.
+      - SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES=true
     ports: !override []
   temporal-postgresql:
     container_name: shs-temporal-postgresql

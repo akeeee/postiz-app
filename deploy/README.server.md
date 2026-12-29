@@ -18,6 +18,7 @@ compose project (`scheduler-hub-server`, containers `shs-*`, network
 - Docker Engine with Docker Compose v2.24.4+ (needed for `!override`).
 - A domain, e.g. `hub.<domain>`, proxied to `127.0.0.1:4107`.
 - Disk: the image is built on the server and the build needs several GB free.
+- Memory: building the image from source can run out of memory on a small server; build the image elsewhere or use a bigger machine.
 
 ## Configure
 
